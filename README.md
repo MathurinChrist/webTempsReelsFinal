@@ -23,7 +23,6 @@ Le site répond sur http://localhost:3000 .
 Les clients, les produits et les commandes sont stockés avec JsonDB, dans le volume Docker `shop-data`. Ils restent après un redémarrage du conteneur.
 
 ## comment faire pour tester l'application et le temps réel que j'ai mis en place.
-
 1. Ouvrir http://localhost:3000   ( mieux ouvrir deux onglets pour bien suivre ça)
 2. Créer une commande (client, produit, quantité)
 3. Cliquer sur **Suivre** pour ouvrir la page de cette commande
@@ -46,6 +45,8 @@ Les erreurs sont cette forme `{ "error": "message" }`.
 | POST | `/api/orders/:id/cancel` | Annuler une commande en préparation | 200 | 400 id invalide, 404, 409 déjà expédiée, livrée ou annulée |
 | GET | `/api/orders/:id/events` | Flux SSE de cette commande seulement | 200 | 400 id invalide, 404 |
 
+## collection api pour tester ces api:
+confère ce fichier: webTempsReels.postman_collection.json
 Création :
 
 ```json

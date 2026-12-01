@@ -2,7 +2,7 @@
 
 Suivi de commandes en direct pour une boutique. Les commandes sont créées par une API REST, et une page de suivi se met à jour en Server-Sent Events, sans rechargement.
 
-Dépôt Git : https://github.com/MathurinChrist/webTempsReels.git
+Dépôt Git : https://github.com/MathurinChrist/webTempsReelsFinal
 
 ## Lancement
 

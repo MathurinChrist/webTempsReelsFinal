@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Boutique</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <h1>Boutique</h1>
+    <p>Créer une commande, puis ouvrir sa page de suivi.</p>
+
+    <form id="create">
+      <label>
+        Client
+        <select id="user" required></select>
+      </label>
+      <label>
+        Produit
+        <select id="product" required></select>
+      </label>
+      <label>
+        Quantité
+        <input id="quantity" type="number" min="1" value="1" required />
+      </label>
+      <button type="submit">Commander</button>
+      <p id="message" class="error"></p>
+    </form>
+
+    <h2>Commandes</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>N°</th>
+          <th>Détail</th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="orders"></tbody>
+    </table>
+
+    <script>
+      const labels = {
+        preparing: "En préparation",
+        shipped: "Expédiée",
+        delivered: "Livrée",
+        cancelled: "Annulée",
+      };
+
+      const userSelect = document.querySelector("#user");
+      const productSelect = document.querySelector("#product");
+      const message = document.querySelector("#message");
+      const ordersBody = document.querySelector("#orders");
+
+      let users = [];
+      let products = [];
+
+      function nameOf(list, id) {
+        const found = list.find((item) => item.id === id);
+        return found ? found.name : "#" + id;
+      }
+
+      async function load() {
+        const [usersRes, productsRes, ordersRes] = await Promise.all([
+          fetch("/api/users"),
+          fetch("/api/products"),
+          fetch("/api/orders"),
+        ]);
+        users = await usersRes.json();
+        products = await productsRes.json();
+        const orders = await ordersRes.json();
+
+        userSelect.innerHTML = users
+          .map((user) => `<option value="${user.id}">${user.name}</option>`)
+          .join("");
+
+        productSelect.innerHTML = products
+          .map((product) => `<option value="${product.id}">${product.name} (stock : ${product.stock})</option>`)
+          .join("");
+
+        ordersBody.innerHTML = orders
+          .map((order) => {
+            const actions = [];
+            if (order.status === "preparing" || order.status === "shipped") {
+              actions.push(`<button data-advance="${order.id}">Avancer</button>`);
+            }
+            if (order.status === "preparing") {
+              actions.push(`<button data-cancel="${order.id}">Annuler</button>`);
+            }
+            actions.push(`<a class="button" href="/suivi.html?id=${order.id}" target="_blank">Suivre</a>`);
+            return `<tr>
+              <td>${order.id}</td>
+              <td>${nameOf(users, order.userId)} — ${nameOf(products, order.productId)} × ${order.quantity}</td>
+              <td>${labels[order.status] || order.status}</td>
+              <td>${actions.join(" ")}</td>
+            </tr>`;
+          })
+          .join("");
+      }
+
+      document.querySelector("#create").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        message.textContent = "";
+        const response = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userId: Number(userSelect.value),
+            productId: Number(productSelect.value),
+            quantity: Number(document.querySelector("#quantity").value),
+          }),
+        });
+        const body = await response.json();
+        if (!response.ok) {
+          message.textContent = body.error || "Commande refusée";
+          return;
+        }
+        await load();
+      });
+
+      ordersBody.addEventListener("click", async (event) => {
+        const advance = event.target.getAttribute("data-advance");
+        const cancel = event.target.getAttribute("data-cancel");
+        const id = advance || cancel;
+        if (!id) return;
+        message.textContent = "";
+        const response = await fetch(`/api/orders/${id}/${advance ? "advance" : "cancel"}`, { method: "POST" });
+        const body = await response.json();
+        if (!response.ok) {
+          message.textContent = body.error || "Action refusée";
+        }
+        await load();
+      });
+
+      load();
+    </script>
+  </body>
+</html>

@@ -9,16 +9,22 @@ Dépôt Git : https://github.com/MathurinChrist/webTempsReels.git
 Docker doit être installé. Depuis ce dossier :
 
 ```bash
-docker compose up --build -d
+docker compose up --build -d  ou  avec les commades make de Makefile
+make up
 ```
+Le site répond sur http://localhost:3000 .
+`make up` exécute `docker compose up --build -d`. Le site répond sur http://localhost:3000 .
+`make down` arrête le projet. `make logs` affiche les logs.
 
 Le site répond sur http://localhost:3000 .
 
+## collection api de toutes les routes, vous pourriez la lancer dans postman et tester toutes les routes.
+
 Les clients, les produits et les commandes sont stockés avec JsonDB, dans le volume Docker `shop-data`. Ils restent après un redémarrage du conteneur.
 
-## Utilisation
+## comment faire pour tester l'application et le temps réel que j'ai mis en place.
 
-1. Ouvrir http://localhost:3000
+1. Ouvrir http://localhost:3000   ( mieux ouvrir deux onglets pour bien suivre ça)
 2. Créer une commande (client, produit, quantité)
 3. Cliquer sur **Suivre** pour ouvrir la page de cette commande
 4. **Avancer** passe la commande de « en préparation » à « expédiée », puis à « livrée »
@@ -27,7 +33,7 @@ Les clients, les produits et les commandes sont stockés avec JsonDB, dans le vo
 
 ## API
 
-Les erreurs ont la forme `{ "error": "message" }`.
+Les erreurs sont cette forme `{ "error": "message" }`.
 
 | Méthode | Route | Rôle | Succès | Erreurs |
 | --- | --- | --- | --- | --- |
@@ -81,5 +87,3 @@ Un client qui quitte la page est retiré des abonnés à la fermeture de la conn
 - B2. Fait — fin du flux une fois livrée ou annulée
 - B3. Fait — `retry: 5000`
 - B4. Fait — ping toutes les 15 secondes
-
-Rien n’est laissé de côté.

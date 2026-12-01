@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Suivi de commande</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <p><a href="/">Retour</a></p>
+    <h1 id="title">Suivi de commande</h1>
+    <div class="card">
+      <p id="detail">Chargement…</p>
+      <p id="status" class="status"></p>
+      <p id="live" class="muted"></p>
+    </div>
+
+    <script>
+      const labels = {
+        preparing: "En préparation",
+        shipped: "Expédiée",
+        delivered: "Livrée",
+        cancelled: "Annulée",
+      };
+
+      const params = new URLSearchParams(location.search);
+      const id = params.get("id");
+      const title = document.querySelector("#title");
+      const detail = document.querySelector("#detail");
+      const statusEl = document.querySelector("#status");
+      const live = document.querySelector("#live");
+
+      let finished = false;
+
+      function isDone(status) {
+        return status === "delivered" || status === "cancelled";
+      }
+
+      function show(order, userName, productName) {
+        title.textContent = "Commande n°" + order.id;
+        detail.textContent = userName + " — " + productName + " × " + order.quantity;
+        statusEl.textContent = labels[order.status] || order.status;
+        if (isDone(order.status)) {
+          finished = true;
+          live.textContent = "Suivi terminé";
+        }
+      }
+
+      async function start() {
+        if (!id) {
+          detail.textContent = "Indiquez une commande dans l’adresse : suivi.html?id=1";
+          return;
+        }
+
+        const [orderRes, usersRes, productsRes] = await Promise.all([
+          fetch("/api/orders/" + id),
+          fetch("/api/users"),
+          fetch("/api/products"),
+        ]);
+
+        if (!orderRes.ok) {
+          detail.textContent = "Commande introuvable";
+          return;
+        }
+
+        const order = await orderRes.json();
+        const users = await usersRes.json();
+        const products = await productsRes.json();
+        const user = users.find((item) => item.id === order.userId);
+        const product = products.find((item) => item.id === order.productId);
+        const userName = user ? user.name : "Client " + order.userId;
+        const productName = product ? product.name : "Produit " + order.productId;
+
+        show(order, userName, productName);
+        if (finished) return;
+
+        live.textContent = "Mise à jour en direct";
+        const source = new EventSource("/api/orders/" + id + "/events");
+
+        source.addEventListener("order", (event) => {
+          const next = JSON.parse(event.data);
+          show(next, userName, productName);
+          if (finished) source.close();
+        });
+
+        source.onerror = () => {
+          if (finished) source.close();
+        };
+      }
+
+      start();
+    </script>
+  </body>
+</html>
